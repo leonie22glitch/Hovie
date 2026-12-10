@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Hovie</title>
-<meta name="hovie-version" content="2026-12-10-1440">
+<meta name="hovie-version" content="2026-12-10-1500">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1148,9 +1148,10 @@ $('cyc').onchange=chart;
 let SYM=false;try{SYM=localStorage.getItem('suivi-sympto')==='1'}catch(_){}
 let REPN=null;
 const CATS=[['stmp','Température',1],['sglr','Glaire',0],['scol','Col',0],['srel','Relations',0],['slh','Test d’ovulation',0],['ssg','Signes',0],['swat','Montre',0],['srep','Repères',1],['smm','Moments marquants',0],['snt','Notes',0]];
-let HID={};try{HID=JSON.parse(localStorage.getItem('suivi-cat')||'{}')||{}}catch(_){}if(!('smm' in HID))HID.smm=true;
+let HID={};try{HID=JSON.parse(localStorage.getItem('suivi-cat')||'{}')||{}}catch(_){}try{if(!localStorage.getItem('hovie-cd')){if(localStorage.getItem('suivi-cycle-v1')||localStorage.getItem('suivi-intro')){CATS.forEach(([k])=>{if(!(k in HID))HID[k]=(k==='smm')});localStorage.setItem('suivi-cat',JSON.stringify(HID))}localStorage.setItem('hovie-cd','1')}}catch(_){}
+const catDef=k=>SYM?['slh','ssg','swat','smm'].includes(k):['swat','smm'].includes(k),catHid=k=>k in HID?!!HID[k]:catDef(k);
 const catReq=k=>SYM?['stmp','sglr','scol'].includes(k):k==='sglr';
-function catApply(){const L=$('catl');if(L)L.innerHTML='';CATS.forEach(([k,l,so])=>{const el=$(k);if(!el)return;const av=!so||SYM,req=catReq(k),hid=!!HID[k]&&!req;el.classList.toggle('hc',hid);if(!L||!av)return;const b=document.createElement('button');b.type='button';b.className='btn'+(hid?' alt':'');b.textContent=(req?'🔒 ':'')+l;b.disabled=req;b.setAttribute('aria-pressed',!hid);b.onclick=()=>{HID[k]=!HID[k];try{localStorage.setItem('suivi-cat',JSON.stringify(HID))}catch(_){}catApply()};L.appendChild(b)})}
+function catApply(){const L=$('catl');if(L)L.innerHTML='';CATS.forEach(([k,l,so])=>{const el=$(k);if(!el)return;const av=!so||SYM,req=catReq(k),hid=catHid(k)&&!req;el.classList.toggle('hc',hid);if(!L||!av)return;const b=document.createElement('button');b.type='button';b.className='btn'+(hid?' alt':'');b.textContent=(req?'🔒 ':'')+l;b.disabled=req;b.setAttribute('aria-pressed',!hid);b.onclick=()=>{HID[k]=!catHid(k);try{localStorage.setItem('suivi-cat',JSON.stringify(HID))}catch(_){}catApply()};L.appendChild(b)})}
 function symApply(){try{pgPlace()}catch(_){}document.body.classList.toggle("son",SYM);catApply();try{chart()}catch(_){}if(REPN===null)REPN=$('repnote').textContent.trim();$('repnote').innerHTML=((t)=>t.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖÉ«])/).reduce((r,x)=>{if(/^Elle se place/.test(x)&&r.length)r[r.length-1]+=' '+x;else r.push(x);return r},[]).map(x=>'<p class="note" style="margin:0 0 7px">'+x+'</p>').join(''))(SYM?'La ligne de la phase A que tu places remplace la ligne calculée automatiquement. Elle se place entre deux jours : le jour que tu touches est le premier jour de la phase B, et la veille est le dernier jour de la phase A. Touche « Plus haute des 6 basses » sur le jour de ta température la plus haute avant la montée si tu veux choisir toi-même la ligne (elle passe avant le calcul automatique). Touche « Première température haute » sur le jour de ta première température haute : ce jour et les 2 suivants grossissent (1, 2, 3), et la ligne qui termine la phase B se place sur la 3e. Touche « Pic de glaire » sur le jour de ton choix si tu veux placer toi-même la ligne bleue (elle passe avant le calcul automatique). Une seule de chaque par cycle. L’ovulation s’entre seulement par les tests d’ovulation, et elle est entrée sur 3 jours.':REPN);drawF();glApply();$('jour').classList.toggle('simple',!SYM);$('syb').setAttribute('aria-checked',SYM)}
 $('syb').onclick=()=>{SYM=!SYM;try{localStorage.setItem('suivi-sympto',SYM?'1':'0')}catch(_){}symApply()};try{syncGl()}catch(_){}symApply();
 
